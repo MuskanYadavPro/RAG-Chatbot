@@ -28,7 +28,7 @@ llm = ChatGroq(
     temperature=0
 )
 
-embedding = HuggingFaceEmbeddings(
+"""embedding = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2"
 )
 
@@ -42,10 +42,37 @@ python_store = InMemoryVectorStore.load(
 
 viz_store = InMemoryVectorStore.load(
     "vectors/data_visualization.json", embedding
-)
+)"""
+
+from functools import lru_cache
+
+@lru_cache(maxsize=1)
+def get_embedding():
+    return HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    )
 
 
-def search(store, query):
+@lru_cache(maxsize=1)
+def get_store(subject):
+
+    paths = {
+        "ml": "vectors/machinelearning.json",
+        "python": "vectors/python.json",
+        "viz": "vectors/data_visualization.json"
+    }
+
+    return InMemoryVectorStore.load(
+        paths[subject],
+        get_embedding()
+    )
+
+
+
+def search(subject, query):
+
+    store = get_store(subject)
+
     results = store.similarity_search(query, k=3)
 
     if not results:
@@ -59,21 +86,51 @@ def search(store, query):
 @tool
 def machine_learning_tool(query: str) -> str:
     """Answers questions about machine learning."""
-    return search(ml_store, query)
+    return search("ml", query)
 
 
 @tool
 def python_tool(query: str) -> str:
     """Answers questions about Python."""
-    return search(python_store, query)
+    return search("python", query)
 
 
 @tool
 def data_visualization_tool(query: str) -> str:
     """Answers questions about data visualization."""
+    return search("viz", query)
+
+"""
+def search(store, query):
+    results = store.similarity_search(query, k=3)
+
+    if not results:
+        return "No relevant information found."
+
+    return "\n\n".join(
+        doc.page_content for doc in results
+    )
+
+
+@tool
+def machine_learning_tool(query: str) -> str:
+    Answers questions about machine learning.
+    return search(ml_store, query)
+
+
+@tool
+def python_tool(query: str) -> str:
+    Answers questions about Python.
+    return search(python_store, query)
+
+
+@tool
+def data_visualization_tool(query: str) -> str:
+    Answers questions about data visualization.
     return search(viz_store, query)
 
-
+    
+"""
 tools = [
     machine_learning_tool,
     data_visualization_tool,

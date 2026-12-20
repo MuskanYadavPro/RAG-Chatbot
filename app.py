@@ -35,9 +35,9 @@ if question:
 
             try:
                 response = requests.post(
-                    API_URL,
+                    f"{API_URL.rstrip('/')}/chat",
                     json={"question": question},
-                    timeout=60
+                    timeout=120
                 )
 
                 response.raise_for_status()
